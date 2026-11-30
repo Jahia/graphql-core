@@ -7,7 +7,7 @@ import github from "chachalog/github";
 export default defineConfig(() => ({
 	allowedBumps: ["patch", "minor", "major"],
 	platform: github({
-		base: "main"
+		base: "3_12_x"
 	}),
 	managers: {
 		packages: {
