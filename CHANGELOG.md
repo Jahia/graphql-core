@@ -1,5 +1,9 @@
 # graphql-core Changelog
 
+## 3.12.1
+
+* Fixed the GraphQL API of a module so that it no longer disappears when one class of the module fails to initialize. This affected the Content Editor of jContent 3.8 on Jahia versions below 8.2.4.
+
 ## 3.12.0
 
 * Fixed the default GraphQL configuration file so Jahia no longer writes a corrupted character into it on a new install.
