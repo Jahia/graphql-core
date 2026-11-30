@@ -6,6 +6,13 @@ name: On Code Change (PR)
 on:
   pull_request:
     types: [opened, reopened, synchronize]
+    # A change to these files alone holds no code to build or test.
+    paths-ignore:
+      - '.github/CODEOWNERS'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/instructions/**'
+      - '.chachalog/**'
+      - 'CHANGELOG.md'
 
 jobs:
   static-analysis:
