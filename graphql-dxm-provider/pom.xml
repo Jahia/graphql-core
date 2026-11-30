@@ -199,7 +199,7 @@
             pl.touk.throwing.exception
         </import-package>
         <jahia-module-type>system</jahia-module-type>
-        <jahia-module-signature>MCwCFFtiMI4hAvbbheBLgAW7PT1bc08+AhRzYnW0v2t5w6nFCbLE5IqLwjzBsw==</jahia-module-signature>
+        <jahia-module-signature>MCwCFC6ameIYnvkDlFV2iEDMo7BWhVnvAhRnqMW1H3XEsCyGqVwN53EsT1RNUg==</jahia-module-signature>
         <mockito.version>2.21.0</mockito.version>
         <powermock.version>2.0.9</powermock.version>
         <yarn.arguments>build:production</yarn.arguments>
