@@ -29,7 +29,7 @@
     <packaging>bundle</packaging>
 
     <properties>
-        <jahia-module-signature>MCwCFCOL3dHDQ+OzAkgEBu4uHXSQ2MXfAhRhirMJ00rSB/wFUKvyulHLoN3jow==</jahia-module-signature>
+        <jahia-module-signature>MCwCFBkHG9lJLe3CdFZY5Hw+QN2i2YZtAhQzrYi5kN5+RFdHwii2r9M5Mn54vw==</jahia-module-signature>
     </properties>
 
     <dependencies>
