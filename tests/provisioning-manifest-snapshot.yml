@@ -31,7 +31,7 @@
 - importSite: "jar:mvn:org.jahia.modules/digitall/3.0.0/zip/import!/Digitall.zip"
 
 - installBundle:
-  - 'mvn:org.jahia.modules/graphql-dxm-provider'
-  - 'mvn:org.jahia.modules/graphql-extension-example'
+  - 'mvn:org.jahia.modules/graphql-dxm-provider/[3.12.0,3.13.0-SNAPSHOT)'
+  - 'mvn:org.jahia.modules/graphql-extension-example/[3.12.0,3.13.0-SNAPSHOT)'
   autoStart: true
   uninstallPreviousVersion: true
