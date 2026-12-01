@@ -13,7 +13,7 @@ import javax.jcr.RepositoryException
  *
  * The grant is a list of role paths, and each one is handled the same way. A path this installation does not
  * hold is skipped, because an operator who removed a role chose to. system-administrator holds its
- * permissions for the repository root in the root-access child, which is why that path is named as well.
+ * permissions for the repository root in a child, which is why that path is named as well.
  *
  * Idempotent: a role that already carries the permission is left untouched.
  */
@@ -22,7 +22,9 @@ def grantViewEncryptedValue() {
     def rolePaths = [
             "/roles/server-administrator",
             "/roles/system-administrator",
-            "/roles/system-administrator/root-access"
+            "/roles/system-administrator/root-access",
+            // The name of root-access before Jahia 8.2.3, which renames it and keeps its permissions
+            "/roles/system-administrator/rootNode-access"
     ]
 
     JCRTemplate.getInstance().doExecuteWithSystemSession(new JCRCallback<Integer>() {
