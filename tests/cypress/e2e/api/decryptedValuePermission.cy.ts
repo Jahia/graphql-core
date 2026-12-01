@@ -136,7 +136,7 @@ describe('Read the decrypted value of an encrypted property', () => {
         grantRoles('/', ['server-administrator'], SERVER_ADMIN.username, 'USER');
         grantRoles('/', ['system-administrator'], SYSTEM_ADMIN.username, 'USER');
         grantRoles(SITE_PATH, ['editor'], SITE_SYSTEM_ADMIN.username, 'USER');
-        grantRoles(SITE_PATH, ['system-administrator'], SITE_SYSTEM_ADMIN.username, 'USER');
+        cy.executeGroovy('groovy/grantRoleWithSystemSession.groovy', {NODE_PATH: SITE_PATH, USERNAME: SITE_SYSTEM_ADMIN.username, ROLE: 'system-administrator'});
         publishAndWaitJobEnding(SITE_PATH);
     });
 
