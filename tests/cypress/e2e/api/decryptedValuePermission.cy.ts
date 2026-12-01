@@ -18,7 +18,8 @@ const NODE_GRANT = user('decryptNodeGrant');
 const ROOT_GRANT = user('decryptRootGrant');
 const SERVER_ADMIN = user('decryptServerAdmin');
 const SYSTEM_ADMIN = user('decryptSystemAdmin');
-const USERS = [EDITOR, SITE_ADMIN, NODE_GRANT, ROOT_GRANT, SERVER_ADMIN, SYSTEM_ADMIN];
+const SITE_SYSTEM_ADMIN = user('decryptSiteSystemAdmin');
+const USERS = [EDITOR, SITE_ADMIN, NODE_GRANT, ROOT_GRANT, SERVER_ADMIN, SYSTEM_ADMIN, SITE_SYSTEM_ADMIN];
 
 type Workspace = 'EDIT' | 'LIVE';
 type Decrypted = {value: string, values: string[]};
@@ -134,6 +135,8 @@ describe('Read the decrypted value of an encrypted property', () => {
         grantRoles('/', [TEST_ROLE], ROOT_GRANT.username, 'USER');
         grantRoles('/', ['server-administrator'], SERVER_ADMIN.username, 'USER');
         grantRoles('/', ['system-administrator'], SYSTEM_ADMIN.username, 'USER');
+        grantRoles(SITE_PATH, ['editor'], SITE_SYSTEM_ADMIN.username, 'USER');
+        cy.executeGroovy('groovy/grantRoleWithSystemSession.groovy', {NODE_PATH: SITE_PATH, USERNAME: SITE_SYSTEM_ADMIN.username, ROLE: 'system-administrator'});
         publishAndWaitJobEnding(SITE_PATH);
     });
 
@@ -184,14 +187,44 @@ describe('Read the decrypted value of an encrypted property', () => {
             it('returns the decrypted values to a system administrator', () => {
                 readAs(SYSTEM_ADMIN, workspace).then(expectPlain);
             });
+
+            it('returns the decrypted values to a system administrator granted on a site', () => {
+                readAs(SITE_SYSTEM_ADMIN, workspace).then(expectPlain);
+            });
         });
     });
 
-    ['/roles/server-administrator', '/roles/system-administrator', '/roles/system-administrator/root-access'].forEach(rolePath => {
+    ['/roles/server-administrator', '/roles/system-administrator'].forEach(rolePath => {
         it(`grants the permission to ${rolePath} at module start`, () => {
             readPermissionNames(rolePath).should(result => {
                 expect(result.data.jcr.nodeByPath.property.values).to.include('viewEncryptedValue');
             });
+        });
+    });
+
+    // Jahia 8.2.3 renamed rootNode-access to root-access
+    it('grants the permission to the repository root access of system-administrator at module start', () => {
+        cy.apolloClient().apollo({
+            query: gql`
+                query {
+                    jcr {
+                        nodeByPath(path: "/roles/system-administrator") {
+                            children(names: ["root-access", "rootNode-access"]) {
+                                nodes {
+                                    name
+                                    property(name: "j:permissionNames") {
+                                        values
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            `
+        }).should(result => {
+            const nodes = result.data.jcr.nodeByPath.children.nodes;
+            expect(nodes, 'one repository root access child').to.have.length(1);
+            expect(nodes[0].property.values, nodes[0].name).to.include('viewEncryptedValue');
         });
     });
 });
