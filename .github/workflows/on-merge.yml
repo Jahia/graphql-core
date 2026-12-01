@@ -24,7 +24,7 @@ jobs:
   build:
     name: Build Module
     needs: update-signature
-    runs-on: self-hosted
+    runs-on: [self-hosted, default]
     env:
       NEXUS_INTERNAL_URL: ${{ secrets.NEXUS_INTERNAL_URL }}
     container:
@@ -71,7 +71,7 @@ jobs:
     name: Publish module
     needs: [build]
     if: github.ref == 'refs/heads/main'
-    runs-on: self-hosted
+    runs-on: [self-hosted, default]
     container:
       image: ghcr.io/jahia/jahia-docker-mvn-cache:11-jdk-noble-mvn-loaded
       credentials:
