@@ -62,11 +62,11 @@ final class UnsavedValuesRequest {
             this.values = values;
         }
 
-        static PropertyChange single(String name, Locale language, int type, String value) {
+        static PropertyChange singleValued(String name, Locale language, int type, String value) {
             return new PropertyChange(name, language, type, false, Collections.singletonList(value));
         }
 
-        static PropertyChange multiple(String name, Locale language, int type, List<String> values) {
+        static PropertyChange multiValued(String name, Locale language, int type, List<String> values) {
             return new PropertyChange(name, language, type, true, Collections.unmodifiableList(new ArrayList<>(values)));
         }
 
@@ -177,15 +177,17 @@ final class UnsavedValuesRequest {
         }
         GqlJcrPropertyOption option = enumValue(GqlJcrPropertyOption.class, property.get("option"));
         if (value != null) {
-            return PropertyChange.single(name, language(property), jcrType, convert(name, jcrType, option, value.toString(), session));
+            return PropertyChange.singleValued(name, language(property), jcrType, convert(name, jcrType, option, value.toString(), session));
         }
         List<String> converted = new ArrayList<>();
         for (String one : strings("the values of " + name, values)) {
             converted.add(convert(name, jcrType, option, one, session));
         }
-        return PropertyChange.multiple(name, language(property), jcrType, converted);
+        return PropertyChange.multiValued(name, language(property), jcrType, converted);
     }
 
+    // The argument takes each option that a mutation takes, the deprecated NOT_ZONED_DATE included.
+    @SuppressWarnings("java:S1874")
     private static String convert(String name, int type, GqlJcrPropertyOption option, String value, JCRSessionWrapper session)
             throws RepositoryException {
         if ((type == PropertyType.REFERENCE || type == PropertyType.WEAKREFERENCE) && value.isEmpty()) {

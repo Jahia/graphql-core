@@ -234,20 +234,10 @@ public final class JcrVersionSessions {
             return "A query that runs inside a render cannot read " + readOf(version);
         }
         if (version.unsavedValues != null) {
-            UnsavedValuesRequest values;
             try {
-                // Before the version sessions open: the plain session of the user resolves the node and the references.
-                values = UnsavedValuesRequest.read((Map<?, ?>) version.unsavedValues, api.getEditSession());
+                selector = selectorOfUnsavedValues(version.unsavedValues);
             } catch (UnsavedValuesRequest.Refusal e) {
                 return e.getMessage();
-            } catch (RepositoryException e) {
-                throw new IllegalStateException(e);
-            }
-            try {
-                selector = api.withUnsavedValues(values);
-            } catch (IllegalArgumentException e) {
-                // The builder of core refuses a mixin that no module defines, and a value that no save writes.
-                return "unsavedValues is refused: " + e.getMessage();
             }
         }
         api.setCurrentVersionSelector(selector);
@@ -261,6 +251,27 @@ public final class JcrVersionSessions {
         request.setAttribute(REQUEST_ATTRIBUTE, readOf(version));
         carriedVersion.set(selector);
         return null;
+    }
+
+    /**
+     * The selector of the unsaved values of the argument.
+     *
+     * @throws UnsavedValuesRequest.Refusal when the argument or the builder of core refuses the values
+     */
+    private Object selectorOfUnsavedValues(Object unsavedValues) {
+        UnsavedValuesRequest values;
+        try {
+            // Before the version sessions open: the plain session of the user resolves the node and the references.
+            values = UnsavedValuesRequest.read((Map<?, ?>) unsavedValues, api.getEditSession());
+        } catch (RepositoryException e) {
+            throw new IllegalStateException(e);
+        }
+        try {
+            return api.withUnsavedValues(values);
+        } catch (IllegalArgumentException e) {
+            // The builder of core refuses a mixin that no module defines, and a value that no save writes.
+            throw new UnsavedValuesRequest.Refusal("unsavedValues is refused: " + e.getMessage());
+        }
     }
 
     /** What a query reads, as its refusals name it. */

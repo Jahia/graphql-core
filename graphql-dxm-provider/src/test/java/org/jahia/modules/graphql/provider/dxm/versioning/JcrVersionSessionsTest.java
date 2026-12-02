@@ -42,7 +42,6 @@ import java.util.UUID;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -125,10 +124,8 @@ public class JcrVersionSessionsTest {
 
     @Test
     public void versionAtThatIsNotANumberFails() {
-        begin("{ jcr(versionAt: \"yesterday\") { workspace } }", Collections.emptyMap());
-
-        assertRefused("versionAt is not a date in milliseconds since the epoch: yesterday");
-        assertNull(api.selector);
+        assertQueryRefused("{ jcr(versionAt: \"yesterday\") { workspace } }",
+                "versionAt is not a date in milliseconds since the epoch: yesterday");
     }
 
     @Test
@@ -360,7 +357,7 @@ public class JcrVersionSessionsTest {
     }
 
     @Test
-    public void unsavedValuesOpenTheValuesOfTheFormFromAVariable() throws RepositoryException {
+    public void unsavedValuesOpenTheValuesOfTheFormFromAVariable() {
         Map<String, Object> values = new HashMap<>();
         values.put("node", NODE_ID);
         values.put("properties", Arrays.asList(
@@ -377,18 +374,18 @@ public class JcrVersionSessionsTest {
         assertEquals("unsaved:" + NODE_ID, api.selector);
         assertEquals(api.selector, versionSessions.currentVersion());
         assertEquals("core shows unsaved values without a check", 0, api.checks);
-        UnsavedValuesRequest request = api.unsavedValues;
-        assertEquals(3, request.changes.size());
-        assertChange(request.changes.get(0), "text", Locale.ENGLISH, PropertyType.STRING, false, Collections.singletonList("typed"));
-        assertChange(request.changes.get(1), "j:counts", Locale.ENGLISH, PropertyType.LONG, true, Arrays.asList("1", "2"));
-        assertChange(request.changes.get(2), "jcr:title", Locale.FRENCH, PropertyType.UNDEFINED, false, null);
-        assertEquals(Collections.singletonList("jmix:keywords"), request.mixinsToAdd);
-        assertEquals(Collections.singletonList("jmix:description"), request.mixinsToDelete);
+        UnsavedValuesRequest unsaved = api.unsavedValues;
+        assertEquals(3, unsaved.changes.size());
+        assertChange(unsaved.changes.get(0), "text", Locale.ENGLISH, PropertyType.STRING, false, Collections.singletonList("typed"));
+        assertChange(unsaved.changes.get(1), "j:counts", Locale.ENGLISH, PropertyType.LONG, true, Arrays.asList("1", "2"));
+        assertChange(unsaved.changes.get(2), "jcr:title", Locale.FRENCH, PropertyType.UNDEFINED, false, null);
+        assertEquals(Collections.singletonList("jmix:keywords"), unsaved.mixinsToAdd);
+        assertEquals(Collections.singletonList("jmix:description"), unsaved.mixinsToDelete);
         versionSessions.checkOperation(context);
     }
 
     @Test
-    public void unsavedValuesReadALiteralThatNamesTheNodeByItsPath() throws RepositoryException {
+    public void unsavedValuesReadALiteralThatNamesTheNodeByItsPath() {
         begin("{ jcr(unsavedValues: {node: \"/sites/a/text\", properties: [{name: \"count\", type: LONG, value: \"3\"}]}) { workspace } }",
                 Collections.emptyMap());
 
@@ -399,36 +396,28 @@ public class JcrVersionSessionsTest {
 
     @Test
     public void unsavedValuesWithAVersionFail() {
-        begin("{ jcr(versionAt: 1000, unsavedValues: {node: \"" + NODE_ID + "\"}) { workspace } }", Collections.emptyMap());
-
-        assertRefused("A query reads unsavedValues without versionAt and without versionOperation");
-        assertNull(api.selector);
+        assertQueryRefused("{ jcr(versionAt: 1000, unsavedValues: {node: \"" + NODE_ID + "\"}) { workspace } }",
+                "A query reads unsavedValues without versionAt and without versionOperation");
     }
 
     @Test
     public void unsavedValuesOfANodeThatDoesNotExistFail() {
-        begin("{ jcr(unsavedValues: {node: \"missing\"}) { workspace } }", Collections.emptyMap());
-
-        assertRefused("The node of unsavedValues does not exist: missing");
-        assertNull(api.selector);
+        assertQueryRefused("{ jcr(unsavedValues: {node: \"missing\"}) { workspace } }",
+                "The node of unsavedValues does not exist: missing");
     }
 
     @Test
     public void aBinaryUnsavedValueFails() {
-        begin("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", properties: [{name: \"data\", type: BINARY, value: \"x\"}]}) { workspace } }",
-                Collections.emptyMap());
-
-        assertRefused("unsavedValues takes no binary value: data");
-        assertNull(api.selector);
+        assertQueryRefused("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", "
+                + "properties: [{name: \"data\", type: BINARY, value: \"x\"}]}) { workspace } }",
+                "unsavedValues takes no binary value: data");
     }
 
     @Test
     public void anUnsavedValueThatItsTypeRefusesFails() {
-        begin("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", properties: [{name: \"count\", type: LONG, value: \"three\"}]}) { workspace } }",
-                Collections.emptyMap());
-
-        assertRefused("unsavedValues has a value that is not a Long: count");
-        assertNull(api.selector);
+        assertQueryRefused("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", "
+                + "properties: [{name: \"count\", type: LONG, value: \"three\"}]}) { workspace } }",
+                "unsavedValues has a value that is not a Long: count");
     }
 
     @Test
@@ -490,10 +479,8 @@ public class JcrVersionSessionsTest {
     @Test
     public void aNodeUnderModulesFailsByItsResolvedPath() {
         // The identifier carries no path, so only a check of the node that it resolves to refuses it.
-        begin("{ jcr(unsavedValues: {node: \"" + TEMPLATE_ID + "\"}) { workspace } }", Collections.emptyMap());
-
-        assertRefused("unsavedValues shows no node under /modules or /jcr:system: /modules/a/1.0/templates/t");
-        assertNull(api.selector);
+        assertQueryRefused("{ jcr(unsavedValues: {node: \"" + TEMPLATE_ID + "\"}) { workspace } }",
+                "unsavedValues shows no node under /modules or /jcr:system: /modules/a/1.0/templates/t");
     }
 
     @Test
@@ -644,19 +631,15 @@ public class JcrVersionSessionsTest {
 
     @Test
     public void aReferencePathToATemplateFailsByTheRealPath() {
-        begin("{ jcr(unsavedValues: {node: \"/sites/a/ref@/t\"}) { workspace } }", Collections.emptyMap());
-
-        assertRefused("unsavedValues shows no node under /modules or /jcr:system: /modules/a/1.0/templates/t");
-        assertNull(api.selector);
+        assertQueryRefused("{ jcr(unsavedValues: {node: \"/sites/a/ref@/t\"}) { workspace } }",
+                "unsavedValues shows no node under /modules or /jcr:system: /modules/a/1.0/templates/t");
     }
 
     @Test
     public void aTranslationNodeFails() {
-        begin("{ jcr(unsavedValues: {node: \"/sites/a/text/j:translation_en\"}) { workspace } }", Collections.emptyMap());
-
-        assertRefused("unsavedValues shows no translation node, and the values of a language go to the node: "
+        assertQueryRefused("{ jcr(unsavedValues: {node: \"/sites/a/text/j:translation_en\"}) { workspace } }",
+                "unsavedValues shows no translation node, and the values of a language go to the node: "
                 + "/sites/a/text/j:translation_en");
-        assertNull(api.selector);
     }
 
     @Test
@@ -695,25 +678,23 @@ public class JcrVersionSessionsTest {
         begin("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", properties: [{name: \"text\", language: \"en\", value: \"typed\"}],"
                 + " propertiesToDelete: [{name: \"old\"}], mixinsToAdd: [\"jmix:a\"], mixinsToDelete: [\"jmix:d\"]}) { workspace } }",
                 Collections.emptyMap());
-        RecordingValues.CALLS.clear();
 
         Object selector = JcrVersionSessions.ReflectiveVersionApi.UnsavedValuesApi
                 .load(RecordingSelector.class, RecordingValues.class.getName()).selector(api.unsavedValues);
 
-        assertSame(RecordingValues.lastBuilt, selector);
         assertEquals(Arrays.asList("builder " + api.unsavedValues.nodeIdentifier, "set text en " + PropertyType.STRING + " false [typed]",
-                "remove old null", "remove mixin jmix:d", "add mixin jmix:a", "build"), RecordingValues.CALLS);
+                "remove old null", "remove mixin jmix:d", "add mixin jmix:a", "build"), ((RecordingValues) selector).calls);
     }
 
     @Test
     public void aRefusalOfTheBuilderOfCoreReachesTheCallerAsItIs() {
         begin("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", mixinsToAdd: [\"jmix:typo\"]}) { workspace } }",
                 Collections.emptyMap());
-        JcrVersionSessions.ReflectiveVersionApi.UnsavedValuesApi refusing = JcrVersionSessions.ReflectiveVersionApi.UnsavedValuesApi
-                .load(RecordingSelector.class, RefusingValues.class.getName());
+        JcrVersionSessions.ReflectiveVersionApi.UnsavedValuesApi unsavedValuesApi = JcrVersionSessions.ReflectiveVersionApi.UnsavedValuesApi
+                .load(RecordingSelector.class, RecordingValues.class.getName());
 
         try {
-            refusing.selector(api.unsavedValues);
+            unsavedValuesApi.selector(api.unsavedValues);
             fail("the builder of core refuses the mixin");
         } catch (IllegalArgumentException refusal) {
             assertEquals("no mixin jmix:typo", refusal.getMessage());
@@ -732,70 +713,59 @@ public class JcrVersionSessionsTest {
                 .load(RecordingSelector.class, ValuesWithoutBuilder.class.getName()));
     }
 
-    /** Stands for the UnsavedValues of core, and records each call of its builder. */
+    /**
+     * Stands for the UnsavedValues of core. Its builder records each call in the values it builds, and refuses the mixin
+     * {@code jmix:typo}, as core refuses a mixin that no module defines.
+     */
     public static final class RecordingValues {
-        static final List<String> CALLS = new ArrayList<>();
-        static RecordingValues lastBuilt;
+        final List<String> calls;
+
+        private RecordingValues(List<String> calls) {
+            this.calls = calls;
+        }
 
         public static Builder builder(String nodeIdentifier) {
-            CALLS.add("builder " + nodeIdentifier);
-            return new Builder();
+            return new Builder(nodeIdentifier);
         }
 
         public static final class Builder {
+            private final List<String> calls = new ArrayList<>();
+
+            private Builder(String nodeIdentifier) {
+                calls.add("builder " + nodeIdentifier);
+            }
+
             public Builder setProperty(String name, Locale language, int type, boolean multiple, List<String> values) {
-                CALLS.add("set " + name + " " + language + " " + type + " " + multiple + " " + values);
+                calls.add("set " + name + " " + language + " " + type + " " + multiple + " " + values);
                 return this;
             }
 
             public Builder removeProperty(String name, Locale language) {
-                CALLS.add("remove " + name + " " + language);
+                calls.add("remove " + name + " " + language);
                 return this;
             }
 
             public Builder addMixin(String mixin) {
-                CALLS.add("add mixin " + mixin);
+                refuseAnUnknownMixin(mixin);
+                calls.add("add mixin " + mixin);
                 return this;
             }
 
             public Builder removeMixin(String mixin) {
-                CALLS.add("remove mixin " + mixin);
+                refuseAnUnknownMixin(mixin);
+                calls.add("remove mixin " + mixin);
                 return this;
             }
 
             public RecordingValues build() {
-                CALLS.add("build");
-                lastBuilt = new RecordingValues();
-                return lastBuilt;
-            }
-        }
-    }
-
-    /** Stands for the UnsavedValues of core, whose builder refuses each mixin that it adds or removes, as core refuses an unknown one. */
-    public static final class RefusingValues {
-        public static Builder builder(String nodeIdentifier) {
-            return new Builder();
-        }
-
-        public static final class Builder {
-            public Builder setProperty(String name, Locale language, int type, boolean multiple, List<String> values) {
-                return this;
+                calls.add("build");
+                return new RecordingValues(calls);
             }
 
-            public Builder removeProperty(String name, Locale language) {
-                return this;
-            }
-
-            public Builder addMixin(String mixin) {
-                throw new IllegalArgumentException("no mixin " + mixin);
-            }
-
-            public Builder removeMixin(String mixin) {
-                throw new IllegalArgumentException("no mixin " + mixin);
-            }
-
-            public RefusingValues build() {
-                return new RefusingValues();
+            private static void refuseAnUnknownMixin(String mixin) {
+                if ("jmix:typo".equals(mixin)) {
+                    throw new IllegalArgumentException("no mixin " + mixin);
+                }
             }
         }
     }
@@ -803,10 +773,6 @@ public class JcrVersionSessionsTest {
     /** Stands for the SessionVersionSelector of core, whose selector is the values themselves. */
     public static final class RecordingSelector {
         public static Object withUnsavedValues(RecordingValues values) {
-            return values;
-        }
-
-        public static Object withUnsavedValues(RefusingValues values) {
             return values;
         }
     }
@@ -971,6 +937,13 @@ public class JcrVersionSessionsTest {
             }
         }
         versionSessions.beginOperation(operation, fragments, variables, request, context);
+    }
+
+    /** Runs the query with no variable, and checks that it opens no version and returns the refusal. */
+    private void assertQueryRefused(String query, String message) {
+        begin(query, Collections.emptyMap());
+        assertRefused(message);
+        assertNull(api.selector);
     }
 
     private void assertRefused(String message) {
