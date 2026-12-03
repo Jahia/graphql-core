@@ -9,7 +9,9 @@ import graphql.language.OperationDefinition;
 import graphql.parser.Parser;
 import graphql.parser.ParserEnvironment;
 import graphql.parser.ParserOptions;
+import graphql.schema.DataFetchingEnvironment;
 import org.jahia.modules.graphql.provider.dxm.node.GqlJcrPropertyType;
+import org.jahia.modules.graphql.provider.dxm.node.GqlJcrQuery;
 import org.jahia.modules.graphql.provider.dxm.node.NodeQueryExtensions;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
@@ -120,6 +122,17 @@ public class JcrVersionSessionsTest {
 
         assertTrue(versionSessions.isOpened(context));
         assertEquals("at:" + Instant.ofEpochMilli(1000L), api.selector);
+    }
+
+    @Test
+    public void theFourArgumentRootStillReadsTheWorkspace() {
+        DataFetchingEnvironment environment = mock(DataFetchingEnvironment.class);
+        when(environment.getGraphQlContext()).thenReturn(context);
+
+        // The signature that graphql-core 3.13.0 exports, for a module compiled against it.
+        GqlJcrQuery query = NodeQueryExtensions.getJcr(NodeQueryExtensions.Workspace.EDIT, null, null, environment);
+
+        assertEquals(NodeQueryExtensions.Workspace.EDIT, query.getWorkspace());
     }
 
     @Test

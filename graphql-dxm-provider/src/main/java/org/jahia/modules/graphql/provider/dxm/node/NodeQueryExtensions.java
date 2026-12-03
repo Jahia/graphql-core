@@ -141,4 +141,18 @@ public class NodeQueryExtensions {
     public static GqlJcrQuery getJcr(Workspace workspace, DataFetchingEnvironment environment) {
         return getJcr(workspace, null, null, null, environment);
     }
+
+    /**
+     * Root for all JCR queries, at a version and without unsaved values. The schema exposes the method with the version
+     * arguments and the unsaved values.
+     *
+     * @param workspace        the JCR workspace name for the query
+     * @param versionAt        the date of the version, in milliseconds since the epoch, or {@code null}
+     * @param versionOperation the UUID of the operation of the version, or {@code null}
+     * @param environment      the environment of the field
+     * @return the root query object
+     */
+    public static GqlJcrQuery getJcr(Workspace workspace, Long versionAt, String versionOperation, DataFetchingEnvironment environment) {
+        return getJcr(workspace, versionAt, versionOperation, null, environment);
+    }
 }
