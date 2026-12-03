@@ -9,6 +9,7 @@ import org.jahia.modules.graphql.provider.dxm.node.GqlJcrPropertyType;
 import org.jahia.modules.graphql.provider.dxm.node.GqlJcrWrongInputException;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
+import org.jahia.services.content.nodetypes.ExtendedPropertyDefinition;
 import org.jahia.utils.LanguageCodeConverters;
 
 import javax.jcr.ItemNotFoundException;
@@ -98,8 +99,8 @@ final class UnsavedValuesRequest {
      * @return the request
      * @throws Refusal               when the argument names no readable node, the node {@code /modules}, a node under
      *                               it, a node under {@code /jcr:system} or a translation node, carries too many items,
-     *                               an empty item or a binary value, or carries a value that its type or its option
-     *                               refuses
+     *                               an empty item or a binary value, carries a value that its type or its option
+     *                               refuses, or changes an internationalized property with no language
      * @throws DataFetchingException when the lookup of the node or of the target of a reference fails, and the node is
      *                               not missing
      * @throws RepositoryException   when the repository fails
@@ -134,13 +135,13 @@ final class UnsavedValuesRequest {
         String nodeIdentifier = formNode.getIdentifier();
         List<PropertyChange> changes = new ArrayList<>();
         for (Map<?, ?> property : properties) {
-            PropertyChange change = set(property, session);
+            PropertyChange change = set(property, formNode, session);
             if (change != null) {
                 changes.add(change);
             }
         }
         for (Map<?, ?> property : propertiesToDelete) {
-            changes.add(PropertyChange.removal(name(property), language(property)));
+            changes.add(PropertyChange.removal(name(property), language(property, formNode)));
         }
         return new UnsavedValuesRequest(nodeIdentifier, changes, mixinsToAdd, mixinsToDelete);
     }
@@ -163,13 +164,15 @@ final class UnsavedValuesRequest {
     }
 
     /** A property with neither a value nor values changes nothing, as for {@code setPropertiesBatch}. */
-    private static PropertyChange set(Map<?, ?> property, JCRSessionWrapper session) throws RepositoryException {
+    private static PropertyChange set(Map<?, ?> property, JCRNodeWrapper formNode, JCRSessionWrapper session)
+            throws RepositoryException {
         String name = name(property);
         Object value = property.get("value");
         Object values = property.get("values");
         if (value == null && values == null) {
             return null;
         }
+        Locale language = language(property, formNode);
         GqlJcrPropertyType type = enumValue(GqlJcrPropertyType.class, property.get("type"));
         int jcrType = type != null ? type.getValue() : PropertyType.STRING;
         if (jcrType == PropertyType.BINARY) {
@@ -177,13 +180,13 @@ final class UnsavedValuesRequest {
         }
         GqlJcrPropertyOption option = enumValue(GqlJcrPropertyOption.class, property.get("option"));
         if (value != null) {
-            return PropertyChange.singleValued(name, language(property), jcrType, convert(name, jcrType, option, value.toString(), session));
+            return PropertyChange.singleValued(name, language, jcrType, convert(name, jcrType, option, value.toString(), session));
         }
         List<String> converted = new ArrayList<>();
         for (String one : strings("the values of " + name, values)) {
             converted.add(convert(name, jcrType, option, one, session));
         }
-        return PropertyChange.multiValued(name, language(property), jcrType, converted);
+        return PropertyChange.multiValued(name, language, jcrType, converted);
     }
 
     // The argument takes each option that a mutation takes, the deprecated NOT_ZONED_DATE included.
@@ -219,9 +222,17 @@ final class UnsavedValuesRequest {
         return property.get("name").toString();
     }
 
-    private static Locale language(Map<?, ?> property) {
+    /** Core reads an internationalized property in a language only, so a change with no language would show the stored value. */
+    private static Locale language(Map<?, ?> property, JCRNodeWrapper formNode) throws RepositoryException {
         Object language = property.get("language");
-        return language != null ? LanguageCodeConverters.languageCodeToLocale(language.toString()) : null;
+        if (language != null) {
+            return LanguageCodeConverters.languageCodeToLocale(language.toString());
+        }
+        ExtendedPropertyDefinition definition = formNode.getApplicablePropertyDefinition(name(property));
+        if (definition != null && definition.isInternationalized()) {
+            throw new Refusal("unsavedValues has no language for the internationalized property: " + name(property));
+        }
+        return null;
     }
 
     /** An enum of an input reaches the coerced variables as the Java constant, and a literal as its name. */

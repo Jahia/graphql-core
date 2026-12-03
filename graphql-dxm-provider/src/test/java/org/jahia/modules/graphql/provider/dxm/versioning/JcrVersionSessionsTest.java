@@ -15,6 +15,7 @@ import org.jahia.modules.graphql.provider.dxm.node.GqlJcrQuery;
 import org.jahia.modules.graphql.provider.dxm.node.NodeQueryExtensions;
 import org.jahia.services.content.JCRNodeWrapper;
 import org.jahia.services.content.JCRSessionWrapper;
+import org.jahia.services.content.nodetypes.ExtendedPropertyDefinition;
 import org.jahia.services.usermanager.JahiaUser;
 import org.junit.After;
 import org.junit.Before;
@@ -431,6 +432,35 @@ public class JcrVersionSessionsTest {
         assertQueryRefused("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", "
                 + "properties: [{name: \"count\", type: LONG, value: \"three\"}]}) { workspace } }",
                 "unsavedValues has a value that is not a Long: count");
+    }
+
+    @Test
+    public void anInternationalizedPropertyWithNoLanguageFails() throws RepositoryException {
+        internationalized("jcr:title");
+
+        assertQueryRefused("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", "
+                + "properties: [{name: \"jcr:title\", value: \"typed\"}]}) { workspace } }",
+                "unsavedValues has no language for the internationalized property: jcr:title");
+    }
+
+    @Test
+    public void anInternationalizedPropertyToDeleteWithNoLanguageFails() throws RepositoryException {
+        internationalized("jcr:title");
+
+        assertQueryRefused("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", propertiesToDelete: [{name: \"jcr:title\"}]}) { workspace } }",
+                "unsavedValues has no language for the internationalized property: jcr:title");
+    }
+
+    @Test
+    public void anInternationalizedPropertyOpensInItsLanguage() throws RepositoryException {
+        internationalized("jcr:title");
+
+        begin("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", properties: [{name: \"jcr:title\", language: \"en\", value: \"typed\"}]}) "
+                + "{ workspace } }", Collections.emptyMap());
+
+        assertTrue(versionSessions.isOpened(context));
+        assertChange(api.unsavedValues.changes.get(0), "jcr:title", Locale.ENGLISH, PropertyType.STRING, false,
+                Collections.singletonList("typed"));
     }
 
     @Test
@@ -967,6 +997,14 @@ public class JcrVersionSessionsTest {
             }
         }
         versionSessions.beginOperation(operation, fragments, variables, request, context);
+    }
+
+    /** Makes the property of the form node internationalized, as its type defines it. */
+    private void internationalized(String name) throws RepositoryException {
+        ExtendedPropertyDefinition definition = mock(ExtendedPropertyDefinition.class);
+        when(definition.isInternationalized()).thenReturn(true);
+        JCRNodeWrapper formNode = api.editSession.getNodeByIdentifier(NODE_ID);
+        when(formNode.getApplicablePropertyDefinition(name)).thenReturn(definition);
     }
 
     /** Runs the query with no variable, and checks that it opens no version and returns the refusal. */
