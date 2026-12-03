@@ -20,6 +20,7 @@ import org.jahia.services.usermanager.JahiaUser;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.invocation.Invocation;
 
 import javax.jcr.ItemNotFoundException;
 import javax.jcr.Node;
@@ -55,6 +56,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockingDetails;
 import static org.mockito.Mockito.when;
 
 /**
@@ -371,7 +373,7 @@ public class JcrVersionSessionsTest {
     }
 
     @Test
-    public void unsavedValuesOpenTheValuesOfTheFormFromAVariable() {
+    public void unsavedValuesOpenTheValuesOfTheFormFromAVariable() throws RepositoryException {
         Map<String, Object> values = new HashMap<>();
         values.put("node", NODE_ID);
         values.put("properties", Arrays.asList(
@@ -395,7 +397,24 @@ public class JcrVersionSessionsTest {
         assertChange(unsaved.changes.get(2), "jcr:title", Locale.FRENCH, PropertyType.UNDEFINED, false, null);
         assertEquals(Collections.singletonList("jmix:keywords"), unsaved.mixinsToAdd);
         assertEquals(Collections.singletonList("jmix:description"), unsaved.mixinsToDelete);
+        assertWritesNothing(api.editSession);
+        assertWritesNothing(api.editSession.getNodeByIdentifier(NODE_ID));
         versionSessions.checkOperation(context);
+    }
+
+    @Test
+    public void unsavedValuesOfANodeThatAnotherUserLocksOpen() throws RepositoryException {
+        JCRNodeWrapper formNode = api.editSession.getNodeByIdentifier(NODE_ID);
+        when(formNode.isLocked()).thenReturn(true);
+        when(formNode.getLockOwner()).thenReturn("another-editor");
+
+        begin("{ jcr(unsavedValues: {node: \"" + NODE_ID + "\", properties: [{name: \"text\", value: \"typed\"}]}) { workspace } }",
+                Collections.emptyMap());
+
+        assertTrue(versionSessions.isOpened(context));
+        assertEquals("unsaved:" + NODE_ID, api.selector);
+        assertWritesNothing(api.editSession);
+        assertWritesNothing(formNode);
     }
 
     @Test
@@ -997,6 +1016,15 @@ public class JcrVersionSessionsTest {
             }
         }
         versionSessions.beginOperation(operation, fragments, variables, request, context);
+    }
+
+    /** Checks that no call on the mock writes, locks or checks out, as the read of unsaved values must not. */
+    private static void assertWritesNothing(Object mock) {
+        for (Invocation invocation : mockingDetails(mock).getInvocations()) {
+            String method = invocation.getMethod().getName();
+            assertFalse("The read of unsaved values calls " + method, method.matches(
+                    "save|set[A-Z].*|add[A-Z].*|remove|remove[A-Z].*|lock|unlock|checkout|checkin|move|copy|orderBefore|update|merge|restore.*"));
+        }
     }
 
     /** Makes the property of the form node internationalized, as its type defines it. */
