@@ -237,6 +237,8 @@ public final class JcrVersionSessions {
             try {
                 selector = selectorOfUnsavedValues(version.unsavedValues);
             } catch (UnsavedValuesRequest.Refusal e) {
+                // A refusal of the builder of core carries its cause, which this line keeps.
+                logger.debug("The unsaved values of a GraphQL query are refused", e);
                 return e.getMessage();
             }
         }
@@ -270,8 +272,7 @@ public final class JcrVersionSessions {
             return api.withUnsavedValues(values);
         } catch (IllegalArgumentException e) {
             // The builder of core refuses a mixin that no module defines, and a value that no save writes.
-            logger.debug("The builder of core refuses the unsaved values of a GraphQL query", e);
-            throw new UnsavedValuesRequest.Refusal("unsavedValues is refused: " + e.getMessage());
+            throw new UnsavedValuesRequest.Refusal("unsavedValues is refused: " + e.getMessage(), e);
         }
     }
 
@@ -530,10 +531,8 @@ public final class JcrVersionSessions {
                     throw (RuntimeException) cause;
                 }
                 throw new IllegalStateException(cause);
-            } catch (IllegalAccessException e) {
-                throw new IllegalStateException(e);
-            } catch (IllegalArgumentException e) {
-                // Method.invoke refuses arguments that do not fit the method, before the method runs.
+            } catch (IllegalAccessException | IllegalArgumentException e) {
+                // Method.invoke throws IllegalArgumentException for arguments that do not fit the method, before it runs.
                 throw new IllegalStateException(e);
             }
         }

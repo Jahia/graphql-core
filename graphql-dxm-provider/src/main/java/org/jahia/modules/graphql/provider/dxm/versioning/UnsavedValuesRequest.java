@@ -45,6 +45,10 @@ final class UnsavedValuesRequest {
         Refusal(String message) {
             super(message);
         }
+
+        Refusal(String message, Throwable cause) {
+            super(message, cause);
+        }
     }
 
     /** A property that the form sets, or removes when its values are {@code null}. */
