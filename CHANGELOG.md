@@ -1,5 +1,11 @@
 # graphql-core Changelog
 
+## 3.14.0
+
+* Fixed system administrators granted on a site so they can read decrypted property values on Jahia versions before 8.2.3.
+
+* Added `jcr(unsavedValues:)`, which reads a node with the unsaved values of a form, on Jahia 8.2.4 or later.
+
 ## 3.13.0
 
 * Fixed the GraphQL API of a module so that it no longer disappears when one class of the module fails to initialize. This affected the Content Editor of jContent 3.8 on Jahia versions below 8.2.4.
