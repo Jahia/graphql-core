@@ -110,6 +110,8 @@ extends type Query {
    # Reads the EDIT workspace as one operation of content-versioning left it, by the UUID of the operation
    versionOperation: String
    # Reads the EDIT workspace with the values of a form that you have not saved, on the node of the form (Jahia 8.2.4 or later)
+   # A binary value, a value that its type refuses, more than 1000 items, a translation node, a change of an internationalized
+   # property with no language, the node /modules and a node under /modules or /jcr:system fail the query
    unsavedValues: InputJCRUnsavedValues
  ): JCRQuery
 }
