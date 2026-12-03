@@ -270,6 +270,7 @@ public final class JcrVersionSessions {
             return api.withUnsavedValues(values);
         } catch (IllegalArgumentException e) {
             // The builder of core refuses a mixin that no module defines, and a value that no save writes.
+            logger.debug("The builder of core refuses the unsaved values of a GraphQL query", e);
             throw new UnsavedValuesRequest.Refusal("unsavedValues is refused: " + e.getMessage());
         }
     }
@@ -531,6 +532,9 @@ public final class JcrVersionSessions {
                 throw new IllegalStateException(cause);
             } catch (IllegalAccessException e) {
                 throw new IllegalStateException(e);
+            } catch (IllegalArgumentException e) {
+                // Method.invoke refuses arguments that do not fit the method, before the method runs.
+                throw new IllegalStateException(e);
             }
         }
 
@@ -557,6 +561,9 @@ public final class JcrVersionSessions {
                 removeMixin = builderClass.getMethod("removeMixin", String.class);
                 build = builderClass.getMethod("build");
                 withUnsavedValues = selectorClass.getMethod("withUnsavedValues", valuesClass);
+                if (!valuesClass.isAssignableFrom(build.getReturnType())) {
+                    throw new NoSuchMethodException(build + " returns no " + valuesClass.getName());
+                }
             }
 
             static UnsavedValuesApi load(Class<?> selectorClass, String valuesClassName) {

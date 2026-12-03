@@ -726,6 +726,12 @@ public class JcrVersionSessionsTest {
                 .load(RecordingSelector.class, ValuesWithoutBuilder.class.getName()));
     }
 
+    @Test
+    public void aCoreWhoseBuilderBuildsAnotherClassReadsNoUnsavedValues() {
+        assertNull(JcrVersionSessions.ReflectiveVersionApi.UnsavedValuesApi
+                .load(RecordingSelector.class, ValuesOfAnotherBuild.class.getName()));
+    }
+
     /**
      * Stands for the UnsavedValues of core. Its builder records each call in the values it builds, and refuses the mixin
      * {@code jmix:typo}, as core refuses a mixin that no module defines.
@@ -787,6 +793,17 @@ public class JcrVersionSessionsTest {
     public static final class RecordingSelector {
         public static Object withUnsavedValues(RecordingValues values) {
             return values;
+        }
+
+        public static Object withUnsavedValues(ValuesOfAnotherBuild values) {
+            return values;
+        }
+    }
+
+    /** Stands for an UnsavedValues of core whose builder builds the values of another class. */
+    public static final class ValuesOfAnotherBuild {
+        public static RecordingValues.Builder builder(String nodeIdentifier) {
+            return RecordingValues.builder(nodeIdentifier);
         }
     }
 
