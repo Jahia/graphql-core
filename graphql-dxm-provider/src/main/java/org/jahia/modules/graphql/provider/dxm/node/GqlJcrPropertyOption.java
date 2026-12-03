@@ -19,6 +19,7 @@ import graphql.annotations.annotationTypes.GraphQLDescription;
 import graphql.annotations.annotationTypes.GraphQLName;
 
 @GraphQLName("JCRPropertyOption")
+@GraphQLDescription("Option that changes how a property value is read before it is set")
 public enum GqlJcrPropertyOption {
     ENCRYPTED,
 
