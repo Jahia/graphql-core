@@ -115,8 +115,11 @@ public class NodeQueryExtensions {
             + "fails the query. The rules of versionAt apply, and the two arguments exclude each other.") String versionOperation,
                                      @GraphQLName(JcrVersionSessions.UNSAVED_VALUES) @GraphQLDescription("Reads the EDIT workspace with the values of a form "
             + "that you have not saved. The node of the form shows these values, and every other node shows its current content. "
-            + "The query writes nothing and takes no lock, so it reads a node that another user locks. A value follows the rules of "
-            + "setPropertiesBatch, and a binary value, more than 1000 items, the node /modules, a node under it or a node under /jcr:system fail the query. Each value of a property to set counts as one item, a property to set with no value counts as one, and so do each property to delete and each mixin. It needs Jahia 8.2.4 or later, and no content-versioning module. "
+            + "The query writes nothing and takes no lock, so it reads a node that another user locks. A value takes its type and its "
+            + "option as in setPropertiesBatch, and core converts it to the type of its property definition, as a save does. The property "
+            + "shows no value when that conversion fails. These inputs fail the query: a binary value, a value that its type refuses, more "
+            + "than 1000 items, a translation node, a change of an internationalized property with no language, and the node /modules, a "
+            + "node under it or a node under /jcr:system. Each value of a property to set counts as one item, a property to set with no value counts as one, and so do each property to delete and each mixin. It needs Jahia 8.2.4 or later, and no content-versioning module. "
             + "The query reads the EDIT workspace, a guest cannot send it, it selects the jcr field alone, no other operation follows it in its "
             + "request, and this argument excludes versionAt and versionOperation.") GqlJcrUnsavedValuesInput unsavedValues,
                                      DataFetchingEnvironment environment) {
