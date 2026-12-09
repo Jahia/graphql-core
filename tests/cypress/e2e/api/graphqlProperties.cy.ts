@@ -238,23 +238,20 @@ describe('Test GraphQL Properties', () => {
             `
         }).should(result => {
             const properties = result?.data?.jcr?.nodeByPath?.properties;
-            expect(properties).to.have.length(15);
-
-            expect(properties.find(p => p.name === 'j:liveProperties')).not.null;
-            expect(properties.find(p => p.name === 'j:nodename')).not.null;
-            expect(properties.find(p => p.name === 'j:originWS')).not.null;
-            expect(properties.find(p => p.name === 'jcr:baseVersion')).not.null;
-            expect(properties.find(p => p.name === 'jcr:created')).not.null;
-            expect(properties.find(p => p.name === 'jcr:createdBy')).not.null;
-            expect(properties.find(p => p.name === 'jcr:isCheckedOut')).not.null;
-            expect(properties.find(p => p.name === 'jcr:lastModified')).not.null;
-            expect(properties.find(p => p.name === 'jcr:lastModifiedBy')).not.null;
-            expect(properties.find(p => p.name === 'jcr:mixinTypes')).not.null;
-            expect(properties.find(p => p.name === 'jcr:predecessors')).not.null;
-            expect(properties.find(p => p.name === 'jcr:primaryType')).not.null;
-            expect(properties.find(p => p.name === 'jcr:uuid')).not.null;
-            expect(properties.find(p => p.name === 'jcr:versionHistory')).not.null;
-            expect(properties.find(p => p.name === 'jcr:title')).not.null;
+            // The JCR version properties exist only on a Jahia that writes JCR versions, before 8.2.4
+            expect(properties.map(p => p.name)).to.include.members([
+                'j:liveProperties',
+                'j:nodename',
+                'j:originWS',
+                'jcr:created',
+                'jcr:createdBy',
+                'jcr:lastModified',
+                'jcr:lastModifiedBy',
+                'jcr:mixinTypes',
+                'jcr:primaryType',
+                'jcr:uuid',
+                'jcr:title'
+            ]);
         });
     });
 
