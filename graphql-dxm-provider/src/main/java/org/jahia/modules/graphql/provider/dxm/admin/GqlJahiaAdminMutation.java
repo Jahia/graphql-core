@@ -21,6 +21,7 @@ import org.apache.commons.lang.StringUtils;
 import org.jahia.modules.graphql.provider.dxm.DataFetchingException;
 import org.jahia.modules.graphql.provider.dxm.osgi.annotations.GraphQLOsgiService;
 import org.jahia.modules.graphql.provider.dxm.osgiconfig.GqlConfigurationMutation;
+import org.jahia.modules.graphql.provider.dxm.security.GraphQLRequiresPermission;
 import org.jahia.modules.graphql.provider.dxm.service.tags.graphql.GqlTagManagerMutation;
 import org.jahia.modules.graphql.provider.dxm.util.GqlUtils;
 import org.jahia.services.modulemanager.spi.Config;
@@ -47,6 +48,7 @@ public class GqlJahiaAdminMutation {
      */
     @GraphQLField
     @GraphQLDescription("Mutate an OSGi configuration")
+    @GraphQLRequiresPermission(value = "admin")
     public GqlConfigurationMutation configuration(@GraphQLName("pid") @GraphQLDescription("Configuration pid ot factory pid") @GraphQLNonNull String pid,
                                                   @GraphQLName("identifier") @GraphQLDescription("If factory pid, configiration identifier (filename suffix)") String identifier,
                                                   @GraphQLName("updateOnly") @GraphQLDescription("Do not create new configuration, update existing one") @GraphQLDefaultValue(GqlUtils.SupplierFalse.class) Boolean updateOnly) {
